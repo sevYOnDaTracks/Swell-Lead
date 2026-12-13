@@ -4,8 +4,7 @@
 #include <juce_dsp/juce_dsp.h>
 #include "BinaryData.h"
 #include "LeadDSP.h"
-
-static juce::String fr (const char* utf8) { return juce::String::fromUTF8 (utf8); }
+#include "SwellLang.h"
 
 namespace colours
 {
@@ -235,7 +234,7 @@ public:
         g.drawHorizontalLine (92, 0, (float) getWidth());
         g.setColour (colours::muted);
         g.setFont (juce::FontOptions (13.f));
-        g.drawText (fr ("Ta voix devant. Sans prise de tête."), 0, 100, getWidth(), 20, juce::Justification::centred);
+        g.drawText (swell::tr ("Your voice up front. No hassle.", "Ta voix devant. Sans prise de tête.", "Tu voz al frente. Sin complicaciones."), 0, 100, getWidth(), 20, juce::Justification::centred);
 
         // Titres et légendes
         g.setColour (colours::ink);
@@ -246,8 +245,8 @@ public:
         g.drawText ("C O M P R E S S I O N", 0, 384, getWidth(), 24, juce::Justification::centred);
         g.setColour (colours::muted);
         g.setFont (juce::FontOptions (12.f));
-        g.drawText ("Coupe le bruit", 55, 330, 130, 18, juce::Justification::centred);
-        g.drawText (fr ("Limiteur intégré"), 495, 330, 130, 18, juce::Justification::centred);
+        g.drawText (swell::tr ("Cuts the noise", "Coupe le bruit", "Corta el ruido"), 55, 330, 130, 18, juce::Justification::centred);
+        g.drawText (swell::tr ("Built-in limiter", "Limiteur intégré", "Limitador integrado"), 495, 330, 130, 18, juce::Justification::centred);
 
         // Voyant du gate
         const bool gateOn = proc.param ("gate") > LeadDSP::gateOffDb + .5f;
@@ -256,7 +255,7 @@ public:
         g.fillEllipse (94, 358, 9, 9);
         g.setColour (colours::muted);
         g.setFont (juce::FontOptions (11.f));
-        g.drawText (! gateOn ? fr ("éteint") : open ? juce::String ("ouvert") : fr ("fermé"), 108, 354, 70, 16, juce::Justification::left);
+        g.drawText (! gateOn ? swell::tr ("off", "éteint", "apagado") : open ? swell::tr ("open", "ouvert", "abierto") : swell::tr ("closed", "fermé", "cerrado"), 108, 354, 70, 16, juce::Justification::left);
 
         // Voyant du limiteur
         const float limDb = juce::Decibels::gainToDecibels (proc.limiterGain.load(), -60.f);
@@ -304,7 +303,7 @@ public:
         g.drawText ("%", juce::Rectangle<float> (60, 18).withCentre (c.translated (0, 28)), juce::Justification::centred);
         g.setColour (colours::accent);
         g.setFont (juce::FontOptions (13.f));
-        g.drawText (fr ("Réduction : ") + juce::String (grDb, 1) + " dB", 0, 408, getWidth(), 18, juce::Justification::centred);
+        g.drawText (swell::tr ("Reduction: ", "Réduction : ", "Reducción: ") + juce::String (grDb, 1) + " dB", 0, 408, getWidth(), 18, juce::Justification::centred);
 
         g.setColour (colours::ink);
         g.setFont (juce::FontOptions (16.f, juce::Font::bold));

@@ -1,4 +1,4 @@
-# Swell Lead — 0.1.0 prototype
+# Swell Lead — 0.2.0 prototype
 
 ![Interface de Swell Lead](docs/swell-lead.png)
 
