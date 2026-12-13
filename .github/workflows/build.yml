@@ -25,8 +25,7 @@ jobs:
           mkdir -p package
           for p in Lead; do
             (cd build/Swell${p}_artefacts/Release && ditto -c -k --keepParent VST3 ../../../package/Swell-${p}-macOS-VST3.zip \
-              && ditto -c -k --keepParent AU ../../../package/Swell-${p}-macOS-AU.zip \
-              && ditto -c -k --keepParent Standalone ../../../package/Swell-${p}-macOS-Standalone.zip)
+              && ditto -c -k --keepParent AU ../../../package/Swell-${p}-macOS-AU.zip)
           done
       - name: Package Windows binaries
         if: runner.os == 'Windows'
@@ -34,7 +33,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path package -Force
           foreach ($p in 'Lead') {
-            Compress-Archive -Path "build/Swell${p}_artefacts/Release/VST3/*.vst3", "build/Swell${p}_artefacts/Release/Standalone/*.exe" -DestinationPath "package/Swell-${p}-Windows.zip"
+            Compress-Archive -Path "build/Swell${p}_artefacts/Release/VST3/*.vst3" -DestinationPath "package/Swell-${p}-Windows.zip"
           }
       - uses: actions/upload-artifact@v4
         with:
