@@ -471,7 +471,7 @@ void LicencePanel::tryAppKey()
     repaint();
 
     juce::Component::SafePointer<LicencePanel> safe (this);
-    auto* owner = licence.get();
+    auto* owner = &*licence;
     licence->activate (key, [safe, owner] (bool ok, juce::String message)
     {
         // Appelé seulement si la licence existe encore (référence faible dans activate).
