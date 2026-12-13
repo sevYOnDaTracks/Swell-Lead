@@ -18,6 +18,23 @@ jobs:
         if: runner.os == 'macOS'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release '-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64' -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
       - run: cmake --build build --config Release --parallel 3
+      - name: Check static MSVC runtime (no VCRUNTIME / MSVCP / UCRT DLL)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -products * -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          if (-not $dumpbin) { throw 'dumpbin introuvable' }
+          $bins = Get-ChildItem -Path build -Recurse -File -Include *.vst3,*.exe |
+                  Where-Object { $_.FullName -match '_artefacts\\Release\\(VST3|Standalone)\\' }
+          if (-not $bins) { throw 'aucun binaire de plugin trouvé' }
+          $bad = $false
+          foreach ($b in $bins) {
+            $deps = & $dumpbin /dependents $b.FullName | Out-String
+            Write-Host "== $($b.Name)"; Write-Host $deps
+            if ($deps -match '(?i)VCRUNTIME|MSVCP|api-ms-win-crt') { Write-Host "::error::$($b.Name) dépend du runtime Visual C++"; $bad = $true }
+          }
+          if ($bad) { exit 1 }
       - run: ctest --test-dir build -C Release --output-on-failure
       - name: Package macOS bundles with executable permissions
         if: runner.os == 'macOS'
