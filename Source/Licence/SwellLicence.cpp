@@ -83,6 +83,33 @@ juce::String Licence::normaliseKey (const juce::String& raw)
     return "SWELL-" + chars.substring (0, 5) + "-" + chars.substring (5, 10) + "-" + chars.substring (10, 15) + "-" + chars.substring (15);
 }
 
+juce::String Licence::appKey()
+{
+    const auto file = licenceFile().getSiblingFile (juce::String (licence_config::product) + ".key");
+    return file.existsAsFile() ? normaliseKey (file.loadFileAsString().trim()) : juce::String();
+}
+
+bool Licence::claimAppKeyAttempt (const juce::String& key)
+{
+    const juce::ScopedLock sl (lock);
+    if (key.isEmpty() || key == appKeyTried) return false;
+    appKeyTried = key;
+    appKeyFailure.clear();
+    return true;
+}
+
+juce::String Licence::appKeyError() const
+{
+    const juce::ScopedLock sl (lock);
+    return appKeyFailure;
+}
+
+void Licence::setAppKeyError (const juce::String& message)
+{
+    const juce::ScopedLock sl (lock);
+    appKeyFailure = message;
+}
+
 bool Licence::verify (const juce::String& file, const juce::String& product, const juce::String& machine, Info& out)
 {
     const auto trimmed = file.trim();
@@ -335,6 +362,7 @@ LicencePanel::LicencePanel (Style s) : style (s)
     }
     setVisible (! licence->isUnlocked());
     if (licence->isTrialExpired()) keyField.setText (licence->info().key, false);
+    tryAppKey();
     startTimer (30000);
 }
 
@@ -421,6 +449,41 @@ void LicencePanel::submit()
     if (! licence->isBusy()) activateButton.setEnabled (true); // mauvais format : réponse immédiate
 }
 
+void LicencePanel::tryAppKey()
+{
+    // Client passé par l'app Swell Audio : sa clé est déjà sur l'ordinateur, on l'active sans clic.
+    if (licence->isUnlocked()) return;
+    const auto key = Licence::appKey();
+    if (key.isEmpty()) return;
+    keyField.setText (key, false);
+    if (licence->isBusy()) return;
+    if (! licence->claimAppKeyAttempt (key))
+    {
+        // Déjà tentée pendant cette session (autre instance ou fenêtre rouverte) : on montre seulement le résultat.
+        status = licence->appKeyError();
+        statusIsError = status.isNotEmpty();
+        repaint();
+        return;
+    }
+    status = tr ("Activating…", "Activation en cours…", "Activando…");
+    statusIsError = false;
+    activateButton.setEnabled (false);
+    repaint();
+
+    juce::Component::SafePointer<LicencePanel> safe (this);
+    auto* owner = licence.get();
+    licence->activate (key, [safe, owner] (bool ok, juce::String message)
+    {
+        // Appelé seulement si la licence existe encore (référence faible dans activate).
+        owner->setAppKeyError (ok ? juce::String() : message);
+        if (safe == nullptr) return;
+        safe->status = message;
+        safe->statusIsError = ! ok;
+        safe->activateButton.setEnabled (true);
+        safe->repaint();
+    });
+}
+
 void LicencePanel::changeListenerCallback (juce::ChangeBroadcaster*)
 {
     const bool show = ! licence->isUnlocked();
@@ -428,6 +491,7 @@ void LicencePanel::changeListenerCallback (juce::ChangeBroadcaster*)
     {
         status.clear();
         keyField.setText (licence->isTrialExpired() ? licence->info().key : juce::String(), false);
+        tryAppKey();
     }
     if (show != isVisible()) setVisible (show);
     if (show) { toFront (false); repaint(); }
